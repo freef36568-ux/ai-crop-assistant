@@ -61,7 +61,7 @@ export const LoadingSkeleton: React.FC = () => {
           className="inline-flex items-center gap-2 text-xs font-bold text-slate-500 hover:text-rose-600 px-4 py-2 rounded-xl hover:bg-rose-50 transition-colors"
         >
           <XCircle className="w-4 h-4" />
-          <span>Cancel Scan</span>
+          <span>{t('analyzer.cancelScan', 'Cancel Scan')}</span>
         </button>
       </div>
     </div>

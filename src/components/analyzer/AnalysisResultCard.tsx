@@ -14,6 +14,7 @@ import {
   FlaskConical,
   AlertTriangle,
   HelpCircle,
+  RefreshCw,
 } from 'lucide-react';
 
 interface AnalysisResultCardProps {
@@ -23,7 +24,7 @@ interface AnalysisResultCardProps {
 
 export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({ result, onReset }) => {
   const { currentLanguage, t } = useLanguage();
-  const { setIsAssistantOpen } = useAnalysis();
+  const { setIsAssistantOpen, isTranslatingResult } = useAnalysis();
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
   const severityConfig = {
@@ -67,6 +68,13 @@ export const AnalysisResultCard: React.FC<AnalysisResultCardProps> = ({ result, 
 
   return (
     <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-900/5 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-300">
+      {isTranslatingResult && (
+        <div className="bg-agri-50 border border-agri-200 text-agri-800 rounded-2xl px-4 py-2.5 flex items-center gap-2.5 text-xs sm:text-sm font-bold animate-pulse">
+          <RefreshCw className="w-4 h-4 text-agri-600 animate-spin shrink-0" />
+          <span>{t('results.translating', 'Translating report into selected language...')}</span>
+        </div>
+      )}
+
       {/* Top Header Grid */}
       <div className="flex flex-col md:flex-row gap-6 items-start justify-between border-b border-slate-100 pb-6">
         <div className="flex flex-col sm:flex-row gap-5 items-start">

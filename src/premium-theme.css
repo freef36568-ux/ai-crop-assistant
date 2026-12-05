@@ -1,0 +1,160 @@
+/* Crop Wise — Option 2: Premium Dark Visual System
+   Applies to dashboard and all internal platform pages.
+   Original landing/first-entry interface is preserved untouched. */
+
+:root {
+  color-scheme: dark;
+  --cw-bg: #07140e;
+  --cw-panel: #0d2117;
+  --cw-panel-raised: #122b1e;
+  --cw-border: rgba(196, 155, 75, .22);
+  --cw-gold: #d7ad58;
+  --cw-gold-bright: #f0cb78;
+  --cw-text: #edf4ec;
+  --cw-muted: #a6b8aa;
+}
+
+/* Scoped specifically to internal pages with .theme-premium-dark */
+.app-shell.theme-premium-dark {
+  min-height: 100vh;
+  background-color: var(--cw-bg);
+  color: var(--cw-text);
+  background-image:
+    radial-gradient(ellipse at 12% 0%, rgba(34, 91, 57, .24), transparent 34rem),
+    radial-gradient(ellipse at 92% 18%, rgba(183, 139, 57, .12), transparent 28rem),
+    radial-gradient(ellipse at 50% 80%, rgba(18, 56, 36, .20), transparent 30rem);
+}
+
+.theme-premium-dark main {
+  color: var(--cw-text);
+}
+
+/* Option 2 Card styling */
+.theme-premium-dark main .bg-white,
+.theme-premium-dark main .bg-white\/95 {
+  background-color: var(--cw-panel) !important;
+  border-color: var(--cw-border) !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .32);
+}
+
+.theme-premium-dark main .bg-slate-50,
+.theme-premium-dark main .bg-slate-100 {
+  background-color: #10251a !important;
+}
+
+.theme-premium-dark main .bg-agri-50 {
+  background-color: rgba(31, 91, 55, .26) !important;
+}
+
+.theme-premium-dark main .bg-amber-50 {
+  background-color: rgba(160, 113, 35, .18) !important;
+}
+
+/* Option 2 Typography styling */
+.theme-premium-dark main .text-slate-950,
+.theme-premium-dark main .text-slate-900,
+.theme-premium-dark main .text-slate-800 {
+  color: #edf4ec !important;
+}
+
+.theme-premium-dark main .text-slate-700,
+.theme-premium-dark main .text-slate-600 {
+  color: #c5d2c7 !important;
+}
+
+.theme-premium-dark main .text-slate-500,
+.theme-premium-dark main .text-slate-400 {
+  color: var(--cw-muted) !important;
+}
+
+.theme-premium-dark main .text-agri-900,
+.theme-premium-dark main .text-agri-800,
+.theme-premium-dark main .text-agri-700 {
+  color: var(--cw-gold-bright) !important;
+}
+
+/* Option 2 Borders */
+.theme-premium-dark main .border-slate-100,
+.theme-premium-dark main .border-slate-200,
+.theme-premium-dark main .border-slate-200\/80,
+.theme-premium-dark main .border-agri-100,
+.theme-premium-dark main .border-agri-200,
+.theme-premium-dark main .border-agri-200\/90 {
+  border-color: var(--cw-border) !important;
+}
+
+/* Option 2 Form Inputs */
+.theme-premium-dark main input:not([type="checkbox"]),
+.theme-premium-dark main textarea,
+.theme-premium-dark main select {
+  background-color: #091a11 !important;
+  color: var(--cw-text) !important;
+  border-color: rgba(190, 162, 105, .32) !important;
+}
+
+.theme-premium-dark main input::placeholder,
+.theme-premium-dark main textarea::placeholder {
+  color: #829889;
+}
+
+.theme-premium-dark main button:focus-visible,
+.theme-premium-dark header button:focus-visible,
+.theme-premium-dark input:focus-visible,
+.theme-premium-dark textarea:focus-visible,
+.theme-premium-dark select:focus-visible {
+  outline: 2px solid var(--cw-gold-bright);
+  outline-offset: 3px;
+}
+
+/* Option 2 Primary buttons & gradients */
+.theme-premium-dark main .bg-gradient-to-r.from-agri-600,
+.theme-premium-dark main .bg-gradient-to-r.from-agri-600.via-agri-700 {
+  background-image: linear-gradient(120deg, #123c28 0%, #174b31 58%, #725323 100%) !important;
+  border: 1px solid rgba(232, 190, 102, .28);
+}
+
+.theme-premium-dark main button.bg-gradient-to-r {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .30), 0 0 0 1px rgba(230, 190, 103, .12) inset;
+}
+
+.theme-premium-dark main .shadow-sm,
+.theme-premium-dark main .shadow-md,
+.theme-premium-dark main .shadow-lg {
+  --tw-shadow-color: rgba(0, 0, 0, .35);
+}
+
+.theme-premium-dark footer {
+  background: #06110b !important;
+  border-color: var(--cw-border) !important;
+  color: #c5d2c7 !important;
+}
+
+.theme-premium-dark footer a,
+.theme-premium-dark footer button {
+  color: #d9b96f !important;
+}
+
+/* Interactive Card Hover in Option 2 */
+.theme-premium-card {
+  background: var(--cw-panel);
+  border: 1px solid var(--cw-border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.theme-premium-card:hover {
+  border-color: rgba(215, 173, 88, 0.5);
+  transform: translateY(-2px);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+.theme-gold-badge {
+  background: rgba(215, 173, 88, 0.15);
+  border: 1px solid rgba(215, 173, 88, 0.35);
+  color: var(--cw-gold-bright);
+}
+
+@media (max-width: 640px) {
+  .theme-premium-dark main { overflow-wrap: anywhere; }
+  .theme-premium-dark main .rounded-3xl { border-radius: 1.25rem; }
+}

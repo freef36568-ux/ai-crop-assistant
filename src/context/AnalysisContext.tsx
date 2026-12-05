@@ -4,10 +4,12 @@ import {
   CropDetectionResult,
   ChatMessage,
   CropInfo,
+  LanguageCode,
 } from '../types';
 import { useLanguage } from './LanguageContext';
 import { useAuth } from './AuthContext';
-import { aiService } from '../services/aiService';
+import { aiService, getLocalizedCropName } from '../services/aiService';
+import { matchCropFromInput } from '../services/cropDatabase';
 import { storageService } from '../services/storageService';
 import confetti from 'canvas-confetti';
 
@@ -19,6 +21,7 @@ interface AnalysisContextType {
   analysisResult: AnalysisResult | null;
   setAnalysisResult: (result: AnalysisResult | null) => void;
   isAnalyzing: boolean;
+  isTranslatingResult: boolean;
   analysisStageMessage: string;
   analysisPercent: number;
   runAnalysis: (cropOverride?: string, imageOverride?: string) => Promise<AnalysisResult | null>;
@@ -49,9 +52,10 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const [cropName, setCropName] = useState<string>('');
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
-  const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null);
+  const [analysisResult, setAnalysisResultState] = useState<AnalysisResult | null>(null);
 
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const [isTranslatingResult, setIsTranslatingResult] = useState<boolean>(false);
   const [analysisStageMessage, setAnalysisStageMessage] = useState<string>('analyzer.analyzing');
   const [analysisPercent, setAnalysisPercent] = useState<number>(0);
 
@@ -73,10 +77,113 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   ]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const originalResultRef = useRef<Record<string, AnalysisResult>>({});
+  const translationCacheRef = useRef<Record<string, AnalysisResult>>({});
+
+  const setAnalysisResult = (result: AnalysisResult | null) => {
+    if (result) {
+      const lang: LanguageCode = result.language || 'en';
+      const normalized = { ...result, language: lang };
+      if (!originalResultRef.current[result.id]) {
+        originalResultRef.current[result.id] = normalized;
+      }
+      translationCacheRef.current[`${result.id}:${lang}`] = normalized;
+      setAnalysisResultState(normalized);
+    } else {
+      setAnalysisResultState(null);
+      setIsTranslatingResult(false);
+    }
+  };
 
   useEffect(() => {
     refreshHistory();
   }, []);
+
+  // Automatically translate the active diagnosis result whenever the user changes language
+  useEffect(() => {
+    if (!analysisResult) {
+      setIsTranslatingResult(false);
+      return;
+    }
+
+    const resultLang: LanguageCode = analysisResult.language || 'en';
+    if (resultLang === currentLanguage) {
+      setIsTranslatingResult(false);
+      return;
+    }
+
+    const cacheKey = `${analysisResult.id}:${currentLanguage}`;
+    const cached = translationCacheRef.current[cacheKey];
+    if (cached) {
+      setAnalysisResultState(cached);
+      if (cached.cropName) {
+        setCropName(cached.cropName);
+      }
+      setIsTranslatingResult(false);
+      return;
+    }
+
+    const sourceResult = originalResultRef.current[analysisResult.id] || analysisResult;
+    const controller = new AbortController();
+    setIsTranslatingResult(true);
+
+    aiService
+      .translateAnalysisResult(sourceResult, currentLanguage, controller.signal)
+      .then((translated) => {
+        if (controller.signal.aborted) return;
+        if (translated.language === currentLanguage) {
+          translationCacheRef.current[cacheKey] = translated;
+        }
+        setAnalysisResultState(translated);
+        if (translated.cropName) {
+          setCropName(translated.cropName);
+        }
+      })
+      .catch((err) => {
+        if ((err as Error).name !== 'AbortError') {
+          console.warn('Auto-translation failed:', err);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsTranslatingResult(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentLanguage, analysisResult?.id]);
+
+  // Keep detected crop label, error notice, and chat greeting synced when language changes
+  useEffect(() => {
+    if (detectedCropResult) {
+      if (
+        detectedCropResult.is_plant &&
+        detectedCropResult.cropName &&
+        detectedCropResult.cropName.toLowerCase() !== 'unknown'
+      ) {
+        setCropName(getLocalizedCropName(detectedCropResult.cropName, currentLanguage));
+      } else {
+        setCropDetectionError(
+          !detectedCropResult.is_plant
+            ? t('analyzer.nonPlantError')
+            : t('analyzer.cropUnidentifiedError')
+        );
+      }
+    } else if (cropName && matchCropFromInput(cropName)) {
+      setCropName(getLocalizedCropName(cropName, currentLanguage));
+    }
+
+    setChatMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === 'msg_welcome') {
+        return [{ ...prev[0], text: t('chat.welcomeMessage') }];
+      }
+      return prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentLanguage]);
 
   const refreshHistory = async () => {
     try {
@@ -108,7 +215,7 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (res) {
         setDetectedCropResult(res);
         if (res.is_plant && res.cropName && res.cropName.toLowerCase() !== 'unknown') {
-          setCropName(res.cropName);
+          setCropName(getLocalizedCropName(res.cropName, currentLanguage));
         } else {
           setCropName('');
           setCropDetectionError(!res.is_plant ? t('analyzer.nonPlantError') : t('analyzer.cropUnidentifiedError'));
@@ -281,6 +388,7 @@ export const AnalysisProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         analysisResult,
         setAnalysisResult,
         isAnalyzing,
+        isTranslatingResult,
         analysisStageMessage,
         analysisPercent,
         runAnalysis,

@@ -99,6 +99,62 @@ const CROP_DATABASE_PATHO = [
     chemical: ['Mancozeb 75 WP @ 2.5g/L'],
     immediateAction: 'Remove infected lower leaves and maintain row spacing.',
     prevention: ['Crop rotation with legumes', 'Use certified disease-tolerant hybrid seeds']
+  },
+  {
+    keywords: ['groundnut', 'peanut'],
+    crop: 'Groundnut',
+    disease: 'Tikka Disease (Early & Late Leaf Spot)',
+    scientificName: 'Cercospora arachidicola / Phaeoisariopsis personata',
+    severity: 'High',
+    symptoms: 'Circular dark brown/black necrotic spots surrounded by yellow halos on older leaves, leading to severe defoliation.',
+    causes: 'High humidity (>85%), warm temperatures (25-30°C), dense foliage with stagnant moisture.',
+    recommendation: 'Spray Mancozeb 75 WP @ 2g/L or Carbendazim 50 WP @ 1g/L at first appearance of spots.',
+    organic: ['Seed treatment with Trichoderma viride @ 4g/kg', 'Foliar spray of 5% Neem Seed Kernel Extract (NSKE)'],
+    chemical: ['Carbendazim 12% + Mancozeb 63% WP @ 2g/L', 'Tebuconazole 25.9 EC @ 1ml/L'],
+    immediateAction: 'Apply fungicide spray immediately and avoid excess overhead irrigation.',
+    prevention: ['Crop rotation with cereals like Pearl Millet or Sorghum', 'Apply gypsum (200kg/acre) at pegging']
+  },
+  {
+    keywords: ['sugarcane', 'cane'],
+    crop: 'Sugarcane',
+    disease: 'Red Rot',
+    scientificName: 'Colletotrichum falcatum',
+    severity: 'High',
+    symptoms: 'Discoloration of midribs with red lesions and white cross-patches inside split stalks; alcoholic sour odor.',
+    causes: 'Infected seed setts, waterlogged soil, poor drainage during rainy season.',
+    recommendation: 'Uproot infected clumps and destroy. Spray Carbendazim 50 WP @ 1g/L on surrounding crop.',
+    organic: ['Sett dip treatment in Trichoderma bio-suspension (10g/L)', 'Trash mulching with bio-agents'],
+    chemical: ['Carbendazim 50 WP @ 1g/L sett treatment', 'Thiophanate Methyl 70 WP @ 1.5g/L'],
+    immediateAction: 'Rogue out infected cane clumps and disinfect the pit with lime.',
+    prevention: ['Use certified disease-free tissue culture setts', 'Follow hot water treatment (52°C for 30 mins) before planting']
+  },
+  {
+    keywords: ['banana'],
+    crop: 'Banana',
+    disease: 'Black Sigatoka (Leaf Spot)',
+    scientificName: 'Pseudocercospora fijiensis',
+    severity: 'High',
+    symptoms: 'Reddish-brown narrow streaks parallel to leaf veins that enlarge into dark brown elliptic spots with grey centers.',
+    causes: 'Prolonged leaf wetness, high relative humidity (above 90%), dense planting without de-suckering.',
+    recommendation: 'Spray Propiconazole 25 EC @ 1ml/L mixed with mineral oil or Carbendazim @ 1g/L.',
+    organic: ['Spray Petroleum spray oil (1%) with Copper Hydroxide', 'Apply bio-agent Pseudomonas fluorescens (10g/L)'],
+    chemical: ['Propiconazole 25 EC @ 1ml/L', 'Azoxystrobin 23 SC @ 1ml/L'],
+    immediateAction: 'Deleaf infected lower fronds and bury them or burn away from orchard.',
+    prevention: ['Maintain proper plant spacing (1.8m x 1.8m)', 'Ensure good drainage and regular desuckering']
+  },
+  {
+    keywords: ['mango'],
+    crop: 'Mango',
+    disease: 'Anthracnose & Blossom Blight',
+    scientificName: 'Colletotrichum gloeosporioides',
+    severity: 'High',
+    symptoms: 'Dark brown sunken tear-stain lesions on leaves, panicle blighting, blossom drop, black spots on immature fruits.',
+    causes: 'Frequent rains during flowering and flushing periods, dense tree canopy with poor sunlight penetration.',
+    recommendation: 'Spray Carbendazim 50 WP @ 1g/L or Copper Oxychloride 50 WP @ 2.5g/L before flowering.',
+    organic: ['Post-harvest hot water treatment of fruits at 52°C for 10 minutes', 'Spray Trichoderma harzianum (5g/L)'],
+    chemical: ['Carbendazim 50 WP @ 1g/L', 'Difenoconazole 25 EC @ 0.5ml/L'],
+    immediateAction: 'Prune blighted panicles and dead twigs; spray copper fungicide immediately.',
+    prevention: ['Annual post-harvest canopy pruning to improve airflow', 'Clean orchard floor of fallen leaves and fruits']
   }
 ];
 
@@ -135,7 +191,27 @@ function parseImageData(imageBufferOrBase64) {
   return { base64Image, mimeType };
 }
 
-async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg') {
+const LANGUAGE_LABELS = {
+  en: 'English',
+  te: 'Telugu (తెలుగు)',
+  hi: 'Hindi (हिन्दी)',
+  ta: 'Tamil (தமிழ்)',
+  kn: 'Kannada (ಕನ್ನಡ)',
+  ml: 'Malayalam (മലയാളം)',
+  mr: 'Marathi (मराठी)',
+  bn: 'Bengali (বাংলা)',
+  gu: 'Gujarati (ગુજરાતી)',
+  pa: 'Punjabi (ਪੰਜਾਬੀ)',
+  or: 'Odia (ଓଡ଼ିଆ)',
+  as: 'Assamese (অসমীয়া)',
+  ur: 'Urdu (اردو)',
+};
+
+function getLanguageLabel(code) {
+  return LANGUAGE_LABELS[code] || 'English';
+}
+
+async function callGeminiJson(parts, logLabel = 'Gemini') {
   const apiKey = process.env.AI_API_KEY || process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'your_gemini_api_key_here') {
     throw new Error('API_KEY_NOT_CONFIGURED');
@@ -144,32 +220,20 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
   let lastError = null;
   for (const model of GEMINI_MODELS) {
     try {
-      console.log(`[Crop Detection] Sending image to Gemini (${model})`);
+      console.log(`[${logLabel}] Sending request to Gemini (${model})`);
       const response = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  { text: promptText },
-                  {
-                    inline_data: {
-                      mime_type: mimeType,
-                      data: base64Image,
-                    },
-                  },
-                ],
-              },
-            ],
+            contents: [{ parts }],
           }),
         }
       );
 
       if (response.ok) {
-        console.log(`[Crop Detection] Gemini response received`);
+        console.log(`[${logLabel}] Gemini response received`);
         const data = await response.json();
         const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
         const cleanedText = text.replace(/```json\n?|\n?```/g, '').trim();
@@ -186,16 +250,31 @@ async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg'
       } else {
         const errData = await response.json().catch(() => ({}));
         const errMsg = errData.error?.message || response.statusText;
-        console.warn(`[Crop Detection] Gemini model ${model} returned ${response.status}: ${errMsg}`);
+        console.warn(`[${logLabel}] Gemini model ${model} returned ${response.status}: ${errMsg}`);
         lastError = new Error(errMsg);
       }
     } catch (err) {
-      console.warn(`[Crop Detection] Gemini error with ${model}:`, err.message);
+      console.warn(`[${logLabel}] Gemini error with ${model}:`, err.message);
       lastError = err;
     }
   }
 
-  throw lastError || new Error('All Gemini Vision models failed');
+  throw lastError || new Error('All Gemini models failed');
+}
+
+async function callGeminiVision(promptText, base64Image, mimeType = 'image/jpeg') {
+  return callGeminiJson(
+    [
+      { text: promptText },
+      {
+        inline_data: {
+          mime_type: mimeType,
+          data: base64Image,
+        },
+      },
+    ],
+    'Crop Detection'
+  );
 }
 
 export const aiService = {
@@ -253,13 +332,14 @@ export const aiService = {
     }
 
     const effectiveCrop = (detectedCrop && detectedCrop.crop !== 'Unknown') ? detectedCrop.crop : cropInput;
+    const targetLanguage = getLanguageLabel(language);
 
     // 2. Call Gemini Vision API for disease diagnosis if key available
     if (apiKey && apiKey !== 'your_gemini_api_key_here') {
       try {
         const promptText = `You are an expert Indian Agronomist and Plant Pathologist.
 Analyze this agricultural crop leaf image carefully.
-Language: ${language}.
+Target Output Language: ${targetLanguage} (code: ${language}).
 Identified Crop context: ${effectiveCrop || 'Agricultural Crop'}.
 
 First verify again if this is a real crop/plant leaf.
@@ -267,21 +347,27 @@ If the image does NOT contain a plant leaf:
 Set crop to "Unknown", disease to "Unknown", confidence to 0, isPlant to false.
 
 If it IS a valid crop leaf, diagnose any disease, nutritional deficiency, pest attack, or confirm if the leaf is healthy.
+CRITICAL LANGUAGE RULE:
+- Write ALL human-readable text values ("crop", "disease", "symptoms", "causes", "recommendation", "organic", "chemical", "immediateAction", "prevention") strictly in ${targetLanguage}.
+- Keep JSON property keys in English.
+- Keep "scientificName" in scientific Latin.
+- Keep "severity" strictly one of: "Low", "Medium", "High", or "Healthy".
+
 Respond ONLY with a valid JSON object matching this schema:
 {
   "isPlant": true,
-  "crop": "Crop Name (e.g. ${effectiveCrop || 'Tomato, Potato, Rice, Wheat, Cotton, Chilli, Groundnut, Sugarcane, Banana, Mango'})",
-  "disease": "Specific Disease Name (e.g. Early Blight, Late Blight, Leaf Curl, Yellow Rust, Anthracnose) or 'Healthy Crop' or 'Unknown'",
+  "crop": "Crop name in ${targetLanguage}",
+  "disease": "Specific disease name in ${targetLanguage} (or healthy status in ${targetLanguage})",
   "scientificName": "Scientific Latin Name of pathogen or plant",
   "confidence": integer between 70 and 98,
   "severity": "Low" | "Medium" | "High" | "Healthy",
-  "symptoms": "Detailed visual symptoms observed on leaf",
-  "causes": "Environmental triggers, weather, pathogen, or vector causes",
-  "recommendation": "Summary of treatment and management advice",
-  "organic": ["Specific organic control remedy 1 with metric dosage (e.g. Neem oil 5ml/L, Trichoderma viride 5g/L, NSKE 5%)", "Organic remedy 2"],
-  "chemical": ["Specific chemical fungicide/insecticide 1 with exact metric dosage (e.g. Copper Oxychloride 50 WP @ 2.5g/L, Mancozeb 75 WP @ 2g/L, Imidacloprid 17.8 SL @ 0.5ml/L)", "Chemical remedy 2 with dosage"],
-  "immediateAction": "Immediate step the farmer must take today",
-  "prevention": ["Cultural practice 1 to prevent recurrence", "Crop management tip 2"]
+  "symptoms": ["Visual symptom 1 observed on leaf in ${targetLanguage}", "Visual symptom 2 in ${targetLanguage}"],
+  "causes": ["Cause 1 in ${targetLanguage}", "Cause 2 in ${targetLanguage}"],
+  "recommendation": "Summary of treatment and management advice in ${targetLanguage}",
+  "organic": ["Specific organic control remedy 1 with metric dosage in ${targetLanguage}", "Organic remedy 2 in ${targetLanguage}"],
+  "chemical": ["Specific chemical fungicide/insecticide 1 with exact metric dosage in ${targetLanguage}", "Chemical remedy 2 with dosage in ${targetLanguage}"],
+  "immediateAction": "Immediate step the farmer must take today in ${targetLanguage}",
+  "prevention": ["Cultural practice 1 to prevent recurrence in ${targetLanguage}", "Crop management tip 2 in ${targetLanguage}"]
 }`;
 
         const parsed = await callGeminiVision(promptText, base64Image, mimeType);
@@ -296,6 +382,7 @@ Respond ONLY with a valid JSON object matching this schema:
               confidence: 0,
               isPlant: false,
               severity: 'Low',
+              language: 'en',
               symptoms: ['No agricultural crop leaf recognized in uploaded image.'],
               causes: ['Uploaded image is not a recognized plant or crop leaf.'],
               recommendation: 'Please upload a clear photograph of an infected plant or crop leaf.',
@@ -315,6 +402,7 @@ Respond ONLY with a valid JSON object matching this schema:
             confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 85,
             isPlant: true,
             severity: parsed.severity || 'Medium',
+            language,
             symptoms: parsed.symptoms || 'Symptoms observed on crop leaf.',
             causes: parsed.causes || 'Environmental factors and pathogen presence.',
             recommendation: parsed.recommendation || 'Apply recommended organic or chemical treatment.',
@@ -337,7 +425,7 @@ Respond ONLY with a valid JSON object matching this schema:
       );
 
       if (matched) {
-        return {
+        const fallbackResult = {
           crop: matched.crop,
           cropName: matched.crop,
           disease: matched.disease,
@@ -346,6 +434,7 @@ Respond ONLY with a valid JSON object matching this schema:
           confidence: detectedCrop?.confidence || 85,
           isPlant: true,
           severity: matched.severity,
+          language: 'en',
           symptoms: matched.symptoms,
           causes: matched.causes,
           recommendation: matched.recommendation,
@@ -354,6 +443,43 @@ Respond ONLY with a valid JSON object matching this schema:
           immediateAction: matched.immediateAction,
           prevention: matched.prevention,
         };
+
+        if (language && language !== 'en' && apiKey && apiKey !== 'your_gemini_api_key_here') {
+          try {
+            const translated = await this.translateAnalysis({
+              cropName: fallbackResult.cropName,
+              diseaseName: fallbackResult.diseaseName,
+              symptoms: Array.isArray(fallbackResult.symptoms) ? fallbackResult.symptoms : [fallbackResult.symptoms],
+              possibleCauses: Array.isArray(fallbackResult.causes) ? fallbackResult.causes : [fallbackResult.causes],
+              recommendedCare: {
+                organic: fallbackResult.organic,
+                chemical: fallbackResult.chemical,
+                immediateAction: fallbackResult.immediateAction,
+              },
+              prevention: fallbackResult.prevention,
+            }, language);
+            if (translated) {
+              return {
+                ...fallbackResult,
+                crop: translated.cropName || fallbackResult.crop,
+                cropName: translated.cropName || fallbackResult.cropName,
+                disease: translated.diseaseName || fallbackResult.disease,
+                diseaseName: translated.diseaseName || fallbackResult.diseaseName,
+                symptoms: translated.symptoms || fallbackResult.symptoms,
+                causes: translated.possibleCauses || fallbackResult.causes,
+                organic: translated.recommendedCare?.organic || fallbackResult.organic,
+                chemical: translated.recommendedCare?.chemical || fallbackResult.chemical,
+                immediateAction: translated.recommendedCare?.immediateAction || fallbackResult.immediateAction,
+                prevention: translated.prevention || fallbackResult.prevention,
+                language,
+              };
+            }
+          } catch (translateErr) {
+            console.warn('Fallback diagnosis translation skipped:', translateErr.message);
+          }
+        }
+
+        return fallbackResult;
       }
     }
 
@@ -367,6 +493,7 @@ Respond ONLY with a valid JSON object matching this schema:
       confidence: 0,
       isPlant: false,
       severity: 'Low',
+      language: 'en',
       symptoms: ['No recognized crop leaf in the uploaded image.'],
       causes: ['Uploaded image could not be matched to an agricultural crop.'],
       recommendation: 'Please upload a clear photograph of an infected plant or crop leaf.',
@@ -374,6 +501,57 @@ Respond ONLY with a valid JSON object matching this schema:
       chemical: [],
       immediateAction: 'Ensure clear leaf photography and adequate lighting.',
       prevention: ['Proper farm hygiene and crop rotation.'],
+    };
+  },
+
+  async translateAnalysis(analysis = {}, targetLanguage = 'en') {
+    const targetLangLabel = getLanguageLabel(targetLanguage);
+    const payload = {
+      cropName: analysis.cropName || analysis.crop || '',
+      diseaseName: analysis.diseaseName || analysis.disease || '',
+      symptoms: Array.isArray(analysis.symptoms) ? analysis.symptoms : (analysis.symptoms ? [analysis.symptoms] : []),
+      possibleCauses: Array.isArray(analysis.possibleCauses)
+        ? analysis.possibleCauses
+        : (Array.isArray(analysis.causes) ? analysis.causes : (analysis.causes ? [analysis.causes] : [])),
+      recommendedCare: {
+        immediateAction: analysis.recommendedCare?.immediateAction || analysis.immediateAction || '',
+        organic: Array.isArray(analysis.recommendedCare?.organic)
+          ? analysis.recommendedCare.organic
+          : (Array.isArray(analysis.organic) ? analysis.organic : []),
+        chemical: Array.isArray(analysis.recommendedCare?.chemical)
+          ? analysis.recommendedCare.chemical
+          : (Array.isArray(analysis.chemical) ? analysis.chemical : []),
+      },
+      prevention: Array.isArray(analysis.prevention) ? analysis.prevention : [],
+    };
+
+    const promptText = `You are an expert Indian agricultural translator.
+Translate ALL string values in the following crop pathology report JSON accurately into ${targetLangLabel} (language code: ${targetLanguage}) for Indian farmers.
+
+Rules:
+- Keep all JSON keys exact and in English.
+- Keep the exact same array lengths and structure.
+- Translate crop names, disease names, symptoms, causes, immediate actions, organic treatments, chemical treatments, and prevention steps naturally into ${targetLangLabel}.
+- Keep chemical ingredient names clear (e.g., transliterate or keep brand/chemical names readable in ${targetLangLabel} alongside exact dosages like 2.5g/L, 5ml/L).
+- Do NOT translate or alter numeric measurements/dosages.
+- Respond ONLY with a valid JSON object matching the input schema.
+
+Input JSON:
+${JSON.stringify(payload)}`;
+
+    const parsed = await callGeminiJson([{ text: promptText }], 'Translate Analysis');
+    return {
+      cropName: parsed.cropName || payload.cropName,
+      diseaseName: parsed.diseaseName || payload.diseaseName,
+      symptoms: Array.isArray(parsed.symptoms) ? parsed.symptoms : payload.symptoms,
+      possibleCauses: Array.isArray(parsed.possibleCauses) ? parsed.possibleCauses : payload.possibleCauses,
+      recommendedCare: {
+        immediateAction: parsed.recommendedCare?.immediateAction ?? payload.recommendedCare.immediateAction,
+        organic: Array.isArray(parsed.recommendedCare?.organic) ? parsed.recommendedCare.organic : payload.recommendedCare.organic,
+        chemical: Array.isArray(parsed.recommendedCare?.chemical) ? parsed.recommendedCare.chemical : payload.recommendedCare.chemical,
+      },
+      prevention: Array.isArray(parsed.prevention) ? parsed.prevention : payload.prevention,
+      language: targetLanguage,
     };
   },
 
@@ -504,10 +682,11 @@ Respond ONLY with the JSON object. Do not include markdown or explanations outsi
 
   async chatWithAssistant(messages = [], cropContext = '', language = 'en') {
     const apiKey = process.env.AI_API_KEY || process.env.GEMINI_API_KEY;
+    const targetLanguage = getLanguageLabel(language);
 
     const systemPrompt = `You are AI Crop Assistant Doctor - an expert Indian Agricultural Agronomist and Plant Pathologist.
 You provide precise, actionable, and accurate advice for Indian farmers.
-Language: ${language}. Always reply in ${language} (or English if language is en).
+Language: ${targetLanguage} (code: ${language}). Always reply strictly in ${targetLanguage}.
 Context / Current Crop: ${cropContext || 'General Agriculture & Crop Health'}.
 
 Guidelines:

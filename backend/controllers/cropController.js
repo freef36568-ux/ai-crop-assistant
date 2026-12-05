@@ -47,6 +47,7 @@ export const cropController = {
         isPlant: isPlant,
         is_plant: isPlant,
         severity: result.severity || (isUnknown ? 'Low' : 'Medium'),
+        language: result.language || language,
         symptoms: result.symptoms || (isUnknown ? 'No plant or crop leaf recognized in uploaded image.' : 'Symptoms observed on crop leaf.'),
         causes: result.causes || '',
         recommendation: result.recommendation || (isUnknown ? 'Please upload a clear photograph of an infected plant or crop leaf.' : 'Apply bio-fungicide or neem oil spray.'),
@@ -56,6 +57,30 @@ export const cropController = {
         prevention: Array.isArray(result.prevention) ? result.prevention : [],
         scientificName: result.scientificName || '',
       });
+    } catch (error) {
+      next(error);
+    }
+  },
+
+  // POST /api/translate-analysis
+  async translateAnalysis(req, res, next) {
+    try {
+      const { analysis, targetLanguage } = req.body || {};
+      if (!analysis || typeof analysis !== 'object') {
+        return res.status(400).json({
+          status: 'error',
+          error: 'Missing analysis payload to translate.',
+        });
+      }
+      if (!targetLanguage || typeof targetLanguage !== 'string') {
+        return res.status(400).json({
+          status: 'error',
+          error: 'Missing targetLanguage parameter.',
+        });
+      }
+
+      const translated = await aiService.translateAnalysis(analysis, targetLanguage);
+      return res.status(200).json(translated);
     } catch (error) {
       next(error);
     }

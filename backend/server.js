@@ -38,6 +38,14 @@ app.get('/', (req, res) => {
       analyzeCrop: 'POST /api/analyze-crop',
       detectDisease: 'POST /api/detect-disease',
       chat: 'POST /api/chat',
+      cropRecommendation: 'POST /api/farming/recommend-crops',
+      soilAnalysis: 'POST /api/farming/soil-analysis',
+      smartIrrigation: 'POST /api/farming/irrigation',
+      fertilizerAdvisor: 'POST /api/farming/fertilizer',
+      marketPrices: 'GET /api/farming/market-prices',
+      weatherIntelligence: 'GET /api/farming/weather',
+      farmingCalendar: 'GET /api/farming/calendar',
+      yieldEstimate: 'POST /api/farming/yield-estimate',
     },
   });
 });

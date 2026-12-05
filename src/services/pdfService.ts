@@ -24,6 +24,13 @@ export async function generatePdfReport(
   };
 
   const severityBadgeColor = severityColorMap[analysis.severity] || '#16a34a';
+  const severityLabelMap = {
+    High: commonT.severityHigh,
+    Medium: commonT.severityMedium,
+    Low: commonT.severityLow,
+    Healthy: commonT.severityHealthy,
+  };
+  const severityLabel = severityLabelMap[analysis.severity] || analysis.severity;
 
   const htmlContent = `
 <!DOCTYPE html>
@@ -223,7 +230,7 @@ export async function generatePdfReport(
     <div>
       <div class="summary-title">${analysis.cropName} – ${analysis.diseaseName}</div>
       ${analysis.scientificName ? `<div class="scientific-name">${analysis.scientificName}</div>` : ''}
-      <span class="badge">${analysis.severity} Risk Alert</span>
+      <span class="badge">${severityLabel}</span>
       
       <div class="metric-row">
         <div class="metric-card">

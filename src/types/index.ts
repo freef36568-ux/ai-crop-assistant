@@ -42,6 +42,7 @@ export interface AnalysisResult {
   prevention: string[];
   imageUrl: string;
   createdAt: string;
+  language?: LanguageCode;
   userId?: string;
   notes?: string;
   isDemo?: boolean;

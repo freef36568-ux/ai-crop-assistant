@@ -10,10 +10,12 @@ import { OfflineBanner } from './components/common/OfflineBanner';
 import { AnalysisResult } from './types';
 import { Loader2 } from 'lucide-react';
 import { finishNativeStartup, registerBackButtonHandler } from './lib/nativeBootstrap';
+import './premium-theme.css';
 
 // Lazy load pages for fast initial bundle loading
 const LandingPage = lazy(() => import('./pages/LandingPage').then(m => ({ default: m.LandingPage })));
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })));
+const SmartFarmingHub = lazy(() => import('./components/farming/SmartFarmingHub').then(m => ({ default: m.SmartFarmingHub })));
 const AnalyzePage = lazy(() => import('./pages/AnalyzePage').then(m => ({ default: m.AnalyzePage })));
 const CropLibraryPage = lazy(() => import('./pages/CropLibraryPage').then(m => ({ default: m.CropLibraryPage })));
 const HistoryPage = lazy(() => import('./pages/HistoryPage').then(m => ({ default: m.HistoryPage })));
@@ -32,6 +34,7 @@ const HOME_PAGES = ['landing', 'dashboard'];
 
 const MainLayout: React.FC = () => {
   const [activePage, setActivePageState] = useState<string>('landing');
+  const [smartToolTab, setSmartToolTab] = useState<any>('overview');
   const [librarySearchQuery, setLibrarySearchQuery] = useState<string>('');
   const { setAnalysisResult } = useAnalysis();
 
@@ -40,7 +43,10 @@ const MainLayout: React.FC = () => {
   // app, while still exiting normally from the home/dashboard screens.
   const historyStackRef = useRef<string[]>(['landing']);
 
-  const navigate = useCallback((page: string) => {
+  const navigate = useCallback((page: string, toolTab?: string) => {
+    if (toolTab) {
+      setSmartToolTab(toolTab);
+    }
     setActivePageState(page);
     const stack = historyStackRef.current;
     if (stack[stack.length - 1] !== page) {
@@ -72,6 +78,8 @@ const MainLayout: React.FC = () => {
     setAnalysisResult(result);
   };
 
+  const isDarkOption2 = activePage !== 'landing';
+
   const renderCurrentPage = () => {
     switch (activePage) {
       case 'landing':
@@ -81,6 +89,14 @@ const MainLayout: React.FC = () => {
           <DashboardPage
             setActivePage={navigate}
             onViewAnalysisResult={handleViewAnalysisResult}
+            onNavigateSmartTool={(tab) => navigate('smart-farming', tab)}
+          />
+        );
+      case 'smart-farming':
+        return (
+          <SmartFarmingHub
+            initialTab={smartToolTab}
+            onNavigateToAnalyze={() => navigate('analyze')}
           />
         );
       case 'analyze':
@@ -102,7 +118,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 font-sans selection:bg-agri-200 selection:text-agri-950">
+    <div className={`min-h-screen flex flex-col font-sans selection:bg-agri-200 selection:text-agri-950 app-shell ${isDarkOption2 ? 'theme-premium-dark' : 'bg-slate-50'}`}>
       {/* Offline connectivity banner */}
       <OfflineBanner />
 

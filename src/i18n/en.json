@@ -8,6 +8,7 @@
   "nav": {
     "home": "Home",
     "dashboard": "Dashboard",
+    "smartFarming": "Smart Farming",
     "analyze": "Analyze Crop",
     "library": "Crop Library",
     "history": "Analysis History",
@@ -146,7 +147,8 @@
     "nonPlantError": "No recognizable crop detected. Please upload a clear crop/plant image.",
     "cropUnidentifiedError": "Crop could not be identified accurately. Please enter the crop name manually.",
     "confidenceHigh": "Confidence: High",
-    "confidenceLow": "Confidence: Low"
+    "confidenceLow": "Confidence: Low",
+    "cancelScan": "Cancel Scan"
   },
   "voice": {
     "buttonTitle": "Speak Crop Name",
@@ -182,7 +184,8 @@
     "readAloud": "Read Aloud (Voice)",
     "stopReading": "Stop Voice",
     "askAboutDisease": "Ask AI Doctor about this disease",
-    "newAnalysis": "Analyze Another Crop"
+    "newAnalysis": "Analyze Another Crop",
+    "translating": "Translating report into selected language..."
   },
   "library": {
     "title": "Indian Crop Library",

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { LanguageSelector } from './LanguageSelector';
-import { Sprout, LayoutDashboard, Stethoscope, BookOpen, History, Settings, Menu, X, MessageSquareQuote, Search, Download } from 'lucide-react';
+import { Sprout, LayoutDashboard, Layers, Stethoscope, BookOpen, History, Settings, Menu, X, MessageSquareQuote, Search, Download } from 'lucide-react';
 import { useAnalysis } from '../../context/AnalysisContext';
 import { usePWAInstall } from '../../hooks/usePWAInstall';
 
@@ -18,9 +18,12 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
 
+  const isDark = activePage !== 'landing';
+
   const navLinks = [
     { id: 'landing', label: t('nav.home'), icon: Sprout },
     { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+    { id: 'smart-farming', label: t('nav.smartFarming', 'Smart Farming'), icon: Layers },
     { id: 'analyze', label: t('nav.analyze'), icon: Stethoscope, highlight: true },
     { id: 'library', label: t('nav.library'), icon: BookOpen },
     { id: 'history', label: t('nav.history'), icon: History },
@@ -42,7 +45,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
 
   return (
     <>
-      <header className="safe-top sticky top-0 z-40 bg-gradient-to-r from-agri-600 to-agri-700 shadow-md">
+      <header className={`safe-top sticky top-0 z-40 transition-colors duration-200 ${
+        isDark
+          ? 'bg-[#071b12] border-b border-amber-400/20 shadow-[0_10px_35px_rgba(0,0,0,0.32)] text-[#edf4ec]'
+          : 'bg-gradient-to-r from-agri-600 to-agri-700 shadow-md text-white'
+      }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 h-16 sm:h-20">
             {/* Brand Logo */}
@@ -50,30 +57,40 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
               onClick={() => handleNavClick('landing')}
               className="flex items-center gap-3 group focus:outline-none shrink-0"
             >
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white flex items-center justify-center text-agri-600 shadow-md group-hover:scale-105 transition-transform">
+              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shadow-md group-hover:scale-105 transition-transform ${
+                isDark
+                  ? 'bg-gradient-to-br from-amber-200 to-amber-500 text-[#10251a] shadow-amber-900/30'
+                  : 'bg-white text-agri-600'
+              }`}>
                 <Sprout className="w-6 h-6" />
               </div>
               <div className="text-left hidden sm:block">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-white flex items-center gap-1.5">
-                  <span>AI Crop</span>
-                  <span className="text-agri-100">Assistant</span>
+                <span className="text-xl sm:text-2xl font-black tracking-tight flex items-center gap-1.5">
+                  <span className="text-white">AI Crop</span>
+                  <span className={isDark ? 'text-amber-300' : 'text-agri-100'}>Assistant</span>
                 </span>
-                <span className="block text-[10px] sm:text-xs font-semibold text-blue-100 -mt-1 tracking-wide">
+                <span className={`block text-[10px] sm:text-xs font-semibold -mt-1 tracking-wide ${
+                  isDark ? 'text-emerald-200/80' : 'text-blue-100'
+                }`}>
                   {t('brand.taglineShort')}
                 </span>
               </div>
             </button>
 
             {/* Prominent Search Bar */}
-            <form onSubmit={handleSearchSubmit} className="flex-1 max-w-2xl hidden md:block">
+            <form onSubmit={handleSearchSubmit} className="flex-1 max-w-xl hidden md:block">
               <div className="relative">
-                <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder={t('library.searchPlaceholder')}
-                  className="w-full pl-11 pr-4 py-2.5 rounded-lg bg-white text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agri-500 shadow-sm"
+                  className={`w-full pl-10 pr-4 py-2 rounded-xl text-sm font-medium focus:outline-none transition-all ${
+                    isDark
+                      ? 'bg-[#0b2419] border border-amber-400/20 text-[#edf4ec] placeholder:text-[#829889] focus:ring-2 focus:ring-amber-400/40'
+                      : 'bg-white text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-agri-500 shadow-sm'
+                  }`}
                 />
               </div>
             </form>
@@ -87,9 +104,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
                   <button
                     key={item.id}
                     onClick={() => handleNavClick(item.id)}
-                    className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold transition-all duration-150 ${
+                    className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-150 ${
                       isActive
-                        ? 'bg-white text-agri-700 shadow-sm'
+                        ? isDark
+                          ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-[#091a11] shadow-md shadow-amber-900/30'
+                          : 'bg-white text-agri-700 shadow-sm'
+                        : isDark
+                        ? 'text-emerald-100/90 hover:bg-white/10 hover:text-white'
                         : 'text-white hover:bg-white/10'
                     }`}
                   >
@@ -120,7 +141,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
               {/* Floating AI Assistant Trigger */}
               <button
                 onClick={() => setIsAssistantOpen(true)}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-lg bg-agri-50 hover:bg-agri-100 text-agri-900 text-xs font-bold transition-colors shadow-sm"
+                className={`hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-colors shadow-sm ${
+                  isDark
+                    ? 'bg-amber-400 hover:bg-amber-300 text-[#14271d]'
+                    : 'bg-agri-50 hover:bg-agri-100 text-agri-900'
+                }`}
                 title={t('chat.floatingTitle')}
               >
                 <MessageSquareQuote className="w-4 h-4" />
@@ -141,13 +166,17 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
           {/* Mobile Search Bar (below header row) */}
           <form onSubmit={handleSearchSubmit} className="md:hidden pb-3">
             <div className="relative">
-              <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchValue}
                 onChange={(e) => setSearchValue(e.target.value)}
                 placeholder={t('library.searchPlaceholder')}
-                className="w-full pl-11 pr-4 py-2.5 rounded-lg bg-white text-slate-800 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-agri-500 shadow-sm"
+                className={`w-full pl-10 pr-4 py-2 rounded-xl text-sm font-medium focus:outline-none ${
+                  isDark
+                    ? 'bg-[#0b2419] border border-amber-400/20 text-[#edf4ec] placeholder:text-[#829889]'
+                    : 'bg-white text-slate-800 placeholder:text-slate-400 focus:ring-2 focus:ring-agri-500 shadow-sm'
+                }`}
               />
             </div>
           </form>
@@ -155,7 +184,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
 
         {/* Mobile Dropdown Menu */}
         {mobileMenuOpen && (
-          <div className="lg:hidden border-t border-white/10 bg-agri-700 px-4 pt-3 pb-6 space-y-1.5 shadow-xl animate-in slide-in-from-top-2 duration-200">
+          <div className={`lg:hidden border-t px-4 pt-3 pb-6 space-y-1.5 shadow-xl animate-in slide-in-from-top-2 duration-200 ${
+            isDark ? 'border-amber-400/20 bg-[#0a2117]' : 'border-white/10 bg-agri-700'
+          }`}>
             {navLinks.map((item) => {
               const Icon = item.icon;
               const isActive = activePage === item.id;
@@ -165,11 +196,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
                   onClick={() => handleNavClick(item.id)}
                   className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-base font-bold text-left transition-colors ${
                     isActive
-                      ? 'bg-white text-agri-700'
+                      ? isDark
+                        ? 'bg-gradient-to-r from-amber-300 to-amber-400 text-[#091a11]'
+                        : 'bg-white text-agri-700'
                       : 'text-white hover:bg-white/10'
                   }`}
                 >
-                  <div className={`p-2 rounded-xl ${isActive ? 'bg-white/40' : 'bg-white/10'}`}>
+                  <div className={`p-2 rounded-xl ${isActive ? 'bg-white/30' : 'bg-white/10'}`}>
                     <Icon className="w-5 h-5" />
                   </div>
                   <span>{item.label}</span>
@@ -197,13 +230,15 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
       </header>
 
       {/* Mobile Bottom Navigation Bar for easy one-hand smartphone thumb usage */}
-      <nav className="safe-bottom lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-agri-700 border-t border-white/10 py-2 px-3 flex items-center justify-around shadow-2xl">
+      <nav className={`safe-bottom lg:hidden fixed bottom-0 left-0 right-0 z-40 py-2 px-3 flex items-center justify-around shadow-2xl transition-colors ${
+        isDark ? 'bg-[#071b12] border-t border-amber-400/20' : 'bg-agri-700 border-t border-white/10'
+      }`}>
         {[
           { id: 'dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
+          { id: 'smart-farming', label: t('nav.smartFarming', 'Smart'), icon: Layers },
           { id: 'analyze', label: t('nav.analyze'), icon: Stethoscope, isCenter: true },
           { id: 'library', label: t('nav.library'), icon: BookOpen },
           { id: 'history', label: t('nav.history'), icon: History },
-          { id: 'settings', label: t('nav.settings'), icon: Settings },
         ].map((btn) => {
           const Icon = btn.icon;
           const isActive = activePage === btn.id;
@@ -215,7 +250,11 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
                 onClick={() => handleNavClick(btn.id)}
                 className="flex flex-col items-center -mt-6 group focus:outline-none"
               >
-                <div className="w-13 h-13 p-3 rounded-full bg-white text-agri-700 shadow-lg group-active:scale-95 transition-transform flex items-center justify-center ring-4 ring-agri-700">
+                <div className={`w-13 h-13 p-3 rounded-full shadow-lg group-active:scale-95 transition-transform flex items-center justify-center ring-4 ${
+                  isDark
+                    ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-[#091a11] ring-[#071b12]'
+                    : 'bg-white text-agri-700 ring-agri-700'
+                }`}>
                   <Icon className="w-6 h-6" />
                 </div>
                 <span className="text-[10px] font-bold text-white mt-1">
@@ -230,7 +269,9 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onSea
               key={btn.id}
               onClick={() => handleNavClick(btn.id)}
               className={`flex flex-col items-center py-1 px-2 rounded-xl transition-colors ${
-                isActive ? 'text-white font-bold' : 'text-blue-200 hover:text-white'
+                isActive
+                  ? isDark ? 'text-amber-300 font-bold' : 'text-white font-bold'
+                  : 'text-emerald-100/70 hover:text-white'
               }`}
             >
               <Icon className="w-5 h-5 mb-0.5" />

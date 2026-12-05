@@ -5,6 +5,31 @@ import { getGeminiApiKey, isSupabaseConfigured, supabase } from '../lib/supabase
 // Local Express API Base URL (defaults to relative /api which Vite proxies to backend)
 const EXPRESS_API_URL = import.meta.env.VITE_API_URL ? `${import.meta.env.VITE_API_URL}/api` : '/api';
 
+const LANGUAGE_LABELS: Record<LanguageCode, string> = {
+  en: 'English',
+  te: 'Telugu (తెలుగు)',
+  hi: 'Hindi (हिन्दी)',
+  ta: 'Tamil (தமிழ்)',
+  kn: 'Kannada (ಕನ್ನಡ)',
+  ml: 'Malayalam (മലയാളം)',
+  mr: 'Marathi (मराठी)',
+  bn: 'Bengali (বাংলা)',
+  gu: 'Gujarati (ગુજરાતી)',
+  pa: 'Punjabi (ਪੰਜਾਬੀ)',
+  or: 'Odia (ଓଡ଼ିଆ)',
+  as: 'Assamese (অসমীয়া)',
+  ur: 'Urdu (اردو)',
+};
+
+export function getLocalizedCropName(cropName: string, language: LanguageCode): string {
+  if (!cropName) return cropName;
+  const matched = matchCropFromInput(cropName);
+  if (matched && matched.localNames[language]) {
+    return matched.localNames[language];
+  }
+  return cropName;
+}
+
 export interface DiagnosticProgressCallback {
   (messageKey: string, percent: number): void;
 }
@@ -149,6 +174,7 @@ export const aiService = {
             scientificName: data.scientificName || '',
             confidence: typeof data.confidence === 'number' ? data.confidence : 0,
             severity: data.severity || 'Medium',
+            language: (data.language || language) as LanguageCode,
             symptoms: Array.isArray(data.symptoms) ? data.symptoms : [data.symptoms || 'Symptoms on leaf.'],
             possibleCauses: Array.isArray(data.causes) ? data.causes : [data.causes || 'Environmental factors.'],
             recommendedCare: {
@@ -179,7 +205,7 @@ export const aiService = {
 
         if (!error && data && data.diseaseName) {
           onProgress?.('analyzer.scanningMessage3', 95);
-          return data;
+          return { ...data, language: data.language || language };
         }
       } catch (err) {
         console.warn('Supabase edge function call failed, falling back:', err);
@@ -207,6 +233,7 @@ export const aiService = {
       scientificName: '',
       confidence: 0,
       severity: 'Low',
+      language: 'en',
       symptoms: ['No crop or plant leaf recognized in the uploaded image.'],
       possibleCauses: ['Uploaded image does not appear to be an agricultural crop.'],
       recommendedCare: {
@@ -217,6 +244,101 @@ export const aiService = {
       prevention: ['Ensure proper crop leaf photography under good lighting.'],
       imageUrl: imageDataUrl,
       createdAt: new Date().toISOString(),
+    };
+  },
+
+  async translateAnalysisResult(
+    result: AnalysisResult,
+    targetLanguage: LanguageCode,
+    signal?: AbortSignal
+  ): Promise<AnalysisResult> {
+    const targetLabel = LANGUAGE_LABELS[targetLanguage] || 'English';
+    const payload = {
+      cropName: result.cropName,
+      diseaseName: result.diseaseName,
+      symptoms: result.symptoms,
+      possibleCauses: result.possibleCauses,
+      recommendedCare: result.recommendedCare,
+      prevention: result.prevention,
+    };
+
+    // 1. Try backend /api/translate-analysis endpoint
+    try {
+      const res = await fetch(`${EXPRESS_API_URL}/translate-analysis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal,
+        body: JSON.stringify({ analysis: payload, targetLanguage }),
+      });
+
+      if (res.ok) {
+        const translated = await res.json();
+        return {
+          ...result,
+          cropName: translated.cropName || getLocalizedCropName(result.cropName, targetLanguage),
+          diseaseName: translated.diseaseName || result.diseaseName,
+          symptoms: Array.isArray(translated.symptoms) ? translated.symptoms : result.symptoms,
+          possibleCauses: Array.isArray(translated.possibleCauses) ? translated.possibleCauses : result.possibleCauses,
+          recommendedCare: {
+            immediateAction: translated.recommendedCare?.immediateAction ?? result.recommendedCare.immediateAction,
+            organic: Array.isArray(translated.recommendedCare?.organic) ? translated.recommendedCare.organic : result.recommendedCare.organic,
+            chemical: Array.isArray(translated.recommendedCare?.chemical) ? translated.recommendedCare.chemical : result.recommendedCare.chemical,
+          },
+          prevention: Array.isArray(translated.prevention) ? translated.prevention : result.prevention,
+          language: targetLanguage,
+        };
+      }
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') throw e;
+      console.warn('Backend translate-analysis failed, checking fallback:', e);
+    }
+
+    // 2. Direct Gemini fallback if browser API key is configured
+    const apiKey = getGeminiApiKey();
+    if (apiKey) {
+      const prompt = `Translate ALL string values in this agricultural pathology report JSON into ${targetLabel} (code: ${targetLanguage}) for Indian farmers.
+Keep JSON keys in English and exact array lengths/structure. Keep dosages accurate. Respond ONLY with valid JSON.
+${JSON.stringify(payload)}`;
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        }
+      );
+
+      if (response.ok) {
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const cleaned = text.replace(/```json\n?|\n?```/g, '').trim();
+        if (cleaned) {
+          const parsed = JSON.parse(cleaned);
+          return {
+            ...result,
+            cropName: parsed.cropName || getLocalizedCropName(result.cropName, targetLanguage),
+            diseaseName: parsed.diseaseName || result.diseaseName,
+            symptoms: Array.isArray(parsed.symptoms) ? parsed.symptoms : result.symptoms,
+            possibleCauses: Array.isArray(parsed.possibleCauses) ? parsed.possibleCauses : result.possibleCauses,
+            recommendedCare: {
+              immediateAction: parsed.recommendedCare?.immediateAction ?? result.recommendedCare.immediateAction,
+              organic: Array.isArray(parsed.recommendedCare?.organic) ? parsed.recommendedCare.organic : result.recommendedCare.organic,
+              chemical: Array.isArray(parsed.recommendedCare?.chemical) ? parsed.recommendedCare.chemical : result.recommendedCare.chemical,
+            },
+            prevention: Array.isArray(parsed.prevention) ? parsed.prevention : result.prevention,
+            language: targetLanguage,
+          };
+        }
+      }
+    }
+
+    // 3. Offline fallback: translate at least known crop name without marking report as fully translated
+    const localizedCrop = getLocalizedCropName(result.cropName, targetLanguage);
+    return {
+      ...result,
+      cropName: localizedCrop,
     };
   },
 
@@ -231,23 +353,26 @@ export const aiService = {
       throw new Error('Gemini API key is not configured');
     }
 
+    const targetLanguage = LANGUAGE_LABELS[language] || 'English';
     const base64Data = imageDataUrl.replace(/^data:image\/\w+;base64,/, '');
     const prompt = `You are an expert Indian Agricultural Agronomist. Analyze this crop leaf image.
+Target Output Language: ${targetLanguage} (code: ${language}).
+Write ALL human-readable values ("cropName", "diseaseName", "symptoms", "possibleCauses", "recommendedCare", "prevention") strictly in ${targetLanguage}. Keep JSON keys in English, "scientificName" in Latin, and "severity" strictly one of "Low" | "Medium" | "High" | "Healthy".
 Respond ONLY in valid JSON with this exact structure:
 {
-  "cropName": "Name of crop (e.g., Tomato, Paddy, Cotton, Chilli, Potato, Wheat, Maize)",
-  "diseaseName": "Name of disease or 'Healthy Crop' or 'Unable to determine'",
+  "cropName": "Name of crop in ${targetLanguage}",
+  "diseaseName": "Name of disease in ${targetLanguage}",
   "scientificName": "Scientific Latin name",
   "confidence": 95,
   "severity": "Low" | "Medium" | "High" | "Healthy",
-  "symptoms": ["Symptom 1", "Symptom 2"],
-  "possibleCauses": ["Cause 1", "Cause 2"],
+  "symptoms": ["Symptom 1 in ${targetLanguage}", "Symptom 2 in ${targetLanguage}"],
+  "possibleCauses": ["Cause 1 in ${targetLanguage}", "Cause 2 in ${targetLanguage}"],
   "recommendedCare": {
-    "organic": ["Organic remedy 1", "Organic remedy 2"],
-    "chemical": ["Chemical spray 1 with dosage", "Chemical spray 2"],
-    "immediateAction": "Immediate steps to take"
+    "organic": ["Organic remedy 1 in ${targetLanguage}", "Organic remedy 2 in ${targetLanguage}"],
+    "chemical": ["Chemical spray 1 with dosage in ${targetLanguage}", "Chemical spray 2 in ${targetLanguage}"],
+    "immediateAction": "Immediate steps to take in ${targetLanguage}"
   },
-  "prevention": ["Prevention tip 1", "Prevention tip 2"]
+  "prevention": ["Prevention tip 1 in ${targetLanguage}", "Prevention tip 2 in ${targetLanguage}"]
 }`;
 
     const response = await fetch(
@@ -294,6 +419,7 @@ Respond ONLY in valid JSON with this exact structure:
       scientificName: parsed.scientificName || '',
       confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0,
       severity: (parsed.severity as SeverityLevel) || 'Medium',
+      language,
       symptoms: parsed.symptoms || [],
       possibleCauses: parsed.possibleCauses || [],
       recommendedCare: {
